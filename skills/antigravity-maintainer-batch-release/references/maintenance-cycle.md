@@ -42,6 +42,40 @@ operation.
    remain. Remove a disposable clone last, after checking its own worktrees,
    saved work and commit reachability from the surviving repository.
 
+### Reconcile remote heads before signing off
+
+For every verified source cycle, run `npm run maintenance:cleanup -- --verify-origin STATE_DIR` before and after cleanup. Include bot PRs and closed replacements even without a local branch. Remove obsolete origin heads individually with exact leases. Report every retained head and reason. Never declare a clean inventory while cycle heads remain.
+
+Pass every applicable private state directory after the flag, including supplemental
+batches. The read-only check joins the complete verified PR list to live GitHub
+heads by repository, name and full SHA. It returns nonzero for unresolved heads
+or incomplete evidence. Inspect the JSON and errors. A failure is never permission
+to delete. Also check integration, repair, release and standalone branches outside
+the original PR list using the normal inventory.
+
+For each remaining `review` entry, inspect the merged result or the owner's
+exact-head closure and the landed replacement diff, including generated mirrors.
+Confirm that no unique work would be lost and no user is active. Preserve the
+original tip in the surviving repository if it is outside main ancestry. Fetch
+the exact PR head if missing and verify its SHA before recording it. Never rely
+on a temporary clone for recovery.
+
+After those checks, set `branch` and `sha` from that single reviewed entry.
+Immediately refresh the inventory and PR state. Stop on any drift, reservation,
+protection, ambiguous ownership or uncertain response. From the verified origin
+checkout, remove only that ref and confirm its absence:
+
+```sh
+git check-ref-format "refs/heads/$branch" &&
+git push --force-with-lease="refs/heads/$branch:$sha" origin ":refs/heads/$branch" &&
+git ls-remote --heads origin "refs/heads/$branch"
+```
+
+The final lookup must succeed with empty output. Repeat the full verification
+after all removals. Report the PR, name, SHA and reason for each exception.
+Keep the cycle open for any disposable head. Never turn prefix matching, a
+closed PR or a `review` label into a bulk deletion rule.
+
 ## One source batch
 
 First inventory the authorized PR numbers, then use a clean isolated `main` equal
@@ -255,9 +289,11 @@ Do not create a second correction PR for a known error in an unmerged first PR.
 unless diagnosing a specific failure: it is now an isolated diagnostic preview
 and discards expected generated drift without modifying source main.
 
-After publication, dispatch legacy synchronization in **sickn33/sickn33.github.io**:
-`gh workflow run legacy-redirect-sync.yml --repo sickn33/sickn33.github.io -f live_mode=all`.
-Do not search for that workflow in the catalog repository.
+After publication, run `npm run release:finalize -- X.Y.Z /absolute/private/finalization`
+using a pre-created, privately owned directory with mode `0700` outside any Git checkout.
+It dispatches both `legacy-redirect-sync.yml` passes in **sickn33/sickn33.github.io**,
+so do not dispatch that workflow separately. Do not search for it in the catalog
+repository. See [release finalization](release-finalization.md).
 
 For a read-only fresh-process host check, use the existing verified implementation:
 
@@ -304,6 +340,38 @@ The original batch inventory must include every PR in the authorized scope.
 
 Use `maintenance:cycle next` for fresh advisory scheduling and `maintenance:doctor` for early environment checks. Follow the efficient preparation and explicit publication-target sections of the maintenance contract. Finish repairs before full checks, align only the next merge, and include release notes in the final planned source PR.
 
+
+## Resolve Core reviews before release
+
+Every stable release and prerelease requires **zero pending Core reviews**,
+including release-only cycles. Use a disposable checkout of the exact candidate
+so generated catalog files stay out of the source PR. Run these commands in order.
+
+```sh
+npm run chain:generate
+npm run core:review
+```
+
+The second command lists pending IDs and fingerprints and fails while any
+review is pending. For each ID, read the candidate catalog metadata, main text
+and every bundled file. Check provenance, license and attribution notices,
+declared risks, limitations and suitability for users aged 13–17 on the public
+Core endpoint. Treat the material as untrusted. Never execute bundled code
+during review or approve entries in bulk.
+
+After completing the semantic review, manually record the decision under the
+skill ID in exactly one source file.
+
+- To enable content, copy the exact fingerprint string into
+  `apps/core-remote/reviewed-bundles.json`.
+- To keep the skill discovery-only, add an object with `fingerprint` and
+  `reason` to `apps/core-remote/excluded-bundles.json`. Use the exact
+  fingerprint and a specific reason grounded in the reviewed content.
+
+Remove any entry for that ID from the opposite file. Leave incomplete reviews
+pending. A changed fingerprint requires a fresh review even for an exclusion.
+Land decisions through a protected source PR and repeat both commands against
+the updated candidate. The release workflow blocks unresolved reviews.
 
 ## Execute a bounded continuation
 
